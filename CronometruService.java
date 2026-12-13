@@ -108,7 +108,7 @@ public class CronometruService extends Service {
     }
 
     private void loadPrefs() {
-        SharedPreferences sp = getSharedPreferences("crono_prefs", MODE_PRIVATE);
+        SharedPreferences sp = getSharedPreferences("crono_prefs", MODE_MULTI_PROCESS);
         isArmed = sp.getBoolean("isArmed", false);
         speakStart = sp.getBoolean("speakStart", false);
         startPhrase = sp.getString("startPhrase", "Start cronometru");
@@ -118,14 +118,20 @@ public class CronometruService extends Service {
     }
 
     private void savePrefs() {
-        getSharedPreferences("crono_prefs", MODE_PRIVATE).edit()
+        getSharedPreferences("crono_prefs", MODE_MULTI_PROCESS).edit()
             .putBoolean("isArmed", isArmed)
+            .putBoolean("isTimerRunning", isTimerRunning)
+            .putLong("startTimeMs", startTimeMs)
+            .putLong("elapsedPausedMs", elapsedPausedMs)
+            .putLong("lastCompletedMs", lastCompletedMs)
+            .putString("lastCompletedTag", lastCompletedTag)
+            .putLong("lastCompletedStamp", lastCompletedStamp)
             .putBoolean("speakStart", speakStart)
             .putString("startPhrase", startPhrase)
             .putInt("intervalMinutes", intervalMinutes)
             .putBoolean("speakStop", speakStop)
             .putString("currentTag", currentTag)
-            .apply();
+            .commit();
     }
 
     private void setupMediaSession() {
@@ -258,6 +264,8 @@ public class CronometruService extends Service {
         }
         updateMediaState();
         updateNotification();
+                savePrefs();
+        
     }
 
     private String formatDurationRo(long ms) {
@@ -300,6 +308,8 @@ public class CronometruService extends Service {
                 isTimerRunning = false;
                 elapsedPausedMs = 0L;
                 handler.removeCallbacks(tickRunnable);
+                                savePrefs();
+                
             } else if (ACT_SYNC_CFG.equals(act)) {
                 speakStart = intent.getBooleanExtra("speakStart", false);
                 String p = intent.getStringExtra("startPhrase");
