@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Cronometru Volum</title>
+  <style>
+    :root { --bg: #0f1117; --card: #1a1d26; --border: #2a2f3d; --text: #f3f4f6; --muted: #9ca3af; --green: #16a34a; --red: #dc2626; --blue: #2563eb; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; padding: 14px; background: var(--bg); color: var(--text); }
+    .box { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+    h1 { margin: 0 0 10px 0; font-size: 1.2rem; display: flex; justify-content: space-between; align-items: center; }
+    .arm-btn { width: 100%; padding: 14px; border: none; border-radius: 12px; font-size: 1rem; font-weight: 700; color: #fff; cursor: pointer; }
+    .arm-off { background: var(--red); }
+    .arm-on { background: var(--green); }
+    .timer-display { font-size: 3.1rem; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; margin: 12px 0 4px 0; letter-spacing: 1px; }
+    .timer-sub { text-align: center; color: var(--muted); font-size: 0.85rem; margin-bottom: 12px; }
+    .btn-row { display: flex; gap: 10px; }
+    .btn { flex: 1; padding: 12px; border: none; border-radius: 10px; font-size: 0.95rem; font-weight: 700; color: #fff; cursor: pointer; }
+    .btn-start { background: var(--green); }
+    .btn-stop { background: var(--red); }
+    .btn-reset { background: #374151; flex: 0.45; }
+    .label { font-size: 0.82rem; color: var(--muted); margin-bottom: 5px; display: block; }
+    input[type="text"], select { width: 100%; background: #11131a; color: #fff; border: 1px solid var(--border); border-radius: 9px; padding: 10px; font-size: 0.95rem; }
+    .opt-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--border); }
+    .opt-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .toggle-pill { padding: 6px 14px; border-radius: 999px; border: none; font-weight: 700; font-size: 0.82rem; color: #fff; cursor: pointer; }
+    .pill-on { background: var(--green); }
+    .pill-off { background: #374151; }
+    .stat-bar { display: flex; gap: 8px; margin: 10px 0; }
+    .stat-card { flex: 1; background: #11131a; border: 1px solid var(--border); border-radius: 10px; padding: 8px; text-align: center; }
+    .stat-val { font-size: 1rem; font-weight: 700; color: #60a5fa; }
+    .stat-lbl { font-size: 0.72rem; color: var(--muted); }
+    .hist-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .hist-item:last-child { border-bottom: none; }
+    .hist-tag { font-weight: 700; font-size: 0.92rem; }
+    .hist-date { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+    .hist-dur { font-weight: 800; font-size: 1rem; color: #34d399; }
+    .del-btn { background: none; border: none; color: #ef4444; font-size: 1rem; padding: 4px 8px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1><span>⏱️ Cronometru Volum</span></h1>
+    <button id="armBtn" class="arm-btn arm-off" onclick="toggleArm()">🔇 Volum Jos OPRIT (Apasă pt. ACTIVARE)</button>
+  </div>
+
+  <div class="box">
+    <label class="label">🏷️ Etichetă / Traseu curent:</label>
+    <input type="text" id="tagInput" value="Acasă → Muncă" placeholder="Ex: Acasă → Muncă" onchange="saveAndSync()">
+    <div id="timerDisplay" class="timer-display">00:00</div>
+    <div id="timerStatus" class="timer-sub">Gata (1 vibrație = Start • 2 vibrații = Stop)</div>
+    <div class="btn-row">
+      <button id="mainToggleBtn" class="btn btn-start" onclick="toggleTimerUI()">▶ Start</button>
+      <button class="btn btn-reset" onclick="resetTimerUI()">↺</button>
+    </div>
+  </div>
+
+  <div class="box">
+    <div style="font-weight:700;margin-bottom:6px;">🔊 Opțiuni Vocale (TTS)</div>
+    <div class="opt-row">
+      <span>Voce la Start</span>
+      <button id="btnSpeakStart" class="toggle-pill pill-off" onclick="toggleBool('speakStart')">NU</button>
+    </div>
+    <div id="startPhraseWrap" style="margin:6px 0 8px 0;display:none;">
+      <input type="text" id="startPhraseInput" value="Start cronometru" placeholder="Ce să spună la Start..." onchange="saveAndSync()">
+    </div>
+    <div class="opt-row">
+      <span>Anunț pe parcurs</span>
+      <select id="intervalSelect" onchange="saveAndSync()" style="width:auto;padding:7px 10px;">
+        <option value="0">Nu</option>
+        <option value="1">La 1 min</option>
+        <option value="2">La 2 min</option>
+        <option value="5">La 5 min</option>
+        <option value="10">La 10 min</option>
+      </select>
+    </div>
+    <div class="opt-row">
+      <span>Voce la Stop (durata exactă)</span>
+      <button id="btnSpeakStop" class="toggle-pill pill-on" onclick="toggleBool('speakStop')">DA</button>
+    </div>
+  </div>
+    <div class="box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <span style="font-weight:700;">📊 Istoric & Statistici</span>
+      <button onclick="clearHistory()" style="background:none;border:1px solid #ef4444;color:#ef4444;border-radius:7px;padding:4px 8px;font-size:0.75rem;cursor:pointer;">Șterge tot</button>
+    </div>
+    <select id="filterTagSelect" onchange="renderHistory()">
+      <option value="ALL">Toate etichetele</option>
+    </select>
+    <div class="stat-bar">
+      <div class="stat-card"><div id="statCount" class="stat-val">0</div><div class="stat-lbl">Curse</div></div>
+      <div class="stat-card"><div id="statAvg" class="stat-val">00:00</div><div class="stat-lbl">Medie</div></div>
+      <div class="stat-card"><div id="statBest" class="stat-val">00:00</div><div class="stat-lbl">Cel mai rapid</div></div>
+    </div>
+    <div id="historyList"></div>
+  </div>
+
+  <script>
+    const CFG_KEY = 'crono_cfg_v1';
+    const HIST_KEY = 'crono_hist_v1';
+    let cfg = { armed: false, speakStart: false, startPhrase: 'Start cronometru', intervalMinutes: 0, speakStop: true, tag: 'Acasă → Muncă' };
+    let lastRecordedStamp = 0;
+
+    function loadState() {
+      try {
+        const s = JSON.parse(localStorage.getItem(CFG_KEY) || 'null');
+        if (s) cfg = Object.assign(cfg, s);
+      } catch (e) {}
+      document.getElementById('tagInput').value = cfg.tag || 'Acasă → Muncă';
+      document.getElementById('startPhraseInput').value = cfg.startPhrase || 'Start cronometru';
+      document.getElementById('intervalSelect').value = String(cfg.intervalMinutes || 0);
+      updateUIButtons();
+      renderHistory();
+      saveAndSync();
+    }
+
+    function updateUIButtons() {
+      const aBtn = document.getElementById('armBtn');
+      aBtn.textContent = cfg.armed ? '🎛️ Volum Jos ACTIV (Apasă pt. OPRIRE)' : '🔇 Volum Jos OPRIT (Apasă pt. ACTIVARE)';
+      aBtn.className = 'arm-btn ' + (cfg.armed ? 'arm-on' : 'arm-off');
+
+      const sStart = document.getElementById('btnSpeakStart');
+      sStart.textContent = cfg.speakStart ? 'DA' : 'NU';
+      sStart.className = 'toggle-pill ' + (cfg.speakStart ? 'pill-on' : 'pill-off');
+      document.getElementById('startPhraseWrap').style.display = cfg.speakStart ? 'block' : 'none';
+
+      const sStop = document.getElementById('btnSpeakStop');
+      sStop.textContent = cfg.speakStop ? 'DA' : 'NU';
+      sStop.className = 'toggle-pill ' + (cfg.speakStop ? 'pill-on' : 'pill-off');
+    }
+
+    function toggleArm() {
+      cfg.armed = !cfg.armed;
+      updateUIButtons();
+      saveAndSync();
+      if (window.AndroidCrono) {
+        if (cfg.armed) window.AndroidCrono.armOn();
+        else window.AndroidCrono.armOff();
+      }
+    }
+
+    function toggleBool(key) {
+      cfg[key] = !cfg[key];
+      updateUIButtons();
+      saveAndSync();
+    }
+
+    function saveAndSync() {
+      cfg.tag = (document.getElementById('tagInput').value || '').trim() || 'Cronometrare';
+      cfg.startPhrase = (document.getElementById('startPhraseInput').value || '').trim() || 'Start cronometru';
+      cfg.intervalMinutes = parseInt(document.getElementById('intervalSelect').value || '0', 10);
+      try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) {}
+      if (window.AndroidCrono) {
+        window.AndroidCrono.syncConfig(cfg.speakStart, cfg.startPhrase, cfg.intervalMinutes, cfg.speakStop, cfg.tag);
+      }
+    }
+
+    function toggleTimerUI() {
+      if (window.AndroidCrono) window.AndroidCrono.toggleTimer();
+    }
+
+    function resetTimerUI() {
+      if (window.AndroidCrono) window.AndroidCrono.resetTimer();
+      document.getElementById('timerDisplay').textContent = '00:00';
+      document.getElementById('timerStatus').textContent = 'Resetat';
+    }
+
+    function fmtMs(ms) {
+      const tot = Math.max(0, Math.round(ms / 1000));
+      const h = Math.floor(tot / 3600);
+      const m = Math.floor((tot % 3600) / 60);
+      const s = tot % 60;
+      const pad = n => String(n).padStart(2, '0');
+      return h > 0 ? `${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+    }
+
+    function loadHistory() {
+      try { return JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); } catch (e) { return []; }
+    }
+
+    function saveHistory(arr) {
+      try { localStorage.setItem(HIST_KEY, JSON.stringify(arr)); } catch (e) {}
+    }
+
+    function addHistoryEntry(ms, tag, stamp) {
+      if (!ms || ms < 500) return;
+      const list = loadHistory();
+      const d = new Date(stamp || Date.now());
+      const dateStr = d.toLocaleDateString('ro-RO') + ' ' + d.toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' });
+      list.unshift({ id: stamp || Date.now(), ms: ms, tag: tag || 'Cronometrare', date: dateStr });
+      saveHistory(list);
+      renderHistory();
+    }
+
+    function deleteEntry(id) {
+      const list = loadHistory().filter(x => x.id !== id);
+      saveHistory(list);
+      renderHistory();
+    }
+
+    function clearHistory() {
+      if (confirm('Ștergi tot istoricul cronometrărilor?')) {
+        saveHistory([]);
+        renderHistory();
+      }
+    }
+
+    function renderHistory() {
+      const all = loadHistory();
+      const sel = document.getElementById('filterTagSelect');
+      const prev = sel.value || 'ALL';
+      const tags = Array.from(new Set(all.map(x => x.tag)));
+      sel.innerHTML = '<option value="ALL">Toate etichetele (' + all.length + ')</option>';
+      tags.forEach(t => {
+        const opt = document.createElement('option');
+        opt.value = t;
+        opt.textContent = t;
+        if (t === prev) opt.selected = true;
+        sel.appendChild(opt);
+      });
+
+      const activeFilter = sel.value || 'ALL';
+      const filtered = activeFilter === 'ALL' ? all : all.filter(x => x.tag === activeFilter);
+
+      document.getElementById('statCount').textContent = filtered.length;
+      if (filtered.length > 0) {
+        const sum = filtered.reduce((a, b) => a + b.ms, 0);
+        const min = Math.min(...filtered.map(x => x.ms));
+        document.getElementById('statAvg').textContent = fmtMs(sum / filtered.length);
+        document.getElementById('statBest').textContent = fmtMs(min);
+      } else {
+        document.getElementById('statAvg').textContent = '00:00';
+        document.getElementById('statBest').textContent = '00:00';
+      }
+
+      const box = document.getElementById('historyList');
+      if (filtered.length === 0) {
+        box.innerHTML = '<div style="color:#9ca3af;text-align:center;padding:14px 0;font-size:0.85rem;">Nicio cronometrare salvată încă.</div>';
+        return;
+      }
+      box.innerHTML = filtered.map(item => `
+        <div class="hist-item">
+          <div>
+            <div class="hist-tag">${item.tag}</div>
+            <div class="hist-date">${item.date}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span class="hist-dur">${fmtMs(item.ms)}</span>
+            <button class="del-btn" onclick="deleteEntry(${item.id})">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function pollService() {
+      if (!window.AndroidCrono) return;
+      try {
+        const raw = window.AndroidCrono.getState(); // armed|running|elapsedMs|lastCompletedMs|lastCompletedTag|lastCompletedStamp
+        const p = raw.split('|');
+        const svcArmed = p[0] === '1';
+        const svcRun = p[1] === '1';
+        const elMs = parseInt(p[2] || '0', 10);
+        const lastMs = parseInt(p[3] || '0', 10);
+        const lastTag = p[4] || '';
+        const lastStamp = parseInt(p[5] || '0', 10);
+
+        if (svcArmed !== cfg.armed) {
+          cfg.armed = svcArmed;
+          updateUIButtons();
+        }
+        document.getElementById('timerDisplay').textContent = fmtMs(elMs);
+        const mBtn = document.getElementById('mainToggleBtn');
+        if (svcRun) {
+          mBtn.textContent = '⏹ Stop';
+          mBtn.className = 'btn btn-stop';
+          document.getElementById('timerStatus').textContent = 'Cronometrare în curs...';
+        } else {
+          mBtn.textContent = '▶ Start';
+          mBtn.className = 'btn btn-start';
+          document.getElementById('timerStatus').textContent = 'Gata (1 vibrație = Start • 2 vibrații = Stop)';
+        }
+
+        if (lastStamp > 0 && lastStamp !== lastRecordedStamp) {
+          if (lastRecordedStamp !== 0 || (Date.now() - lastStamp < 60000)) {
+            addHistoryEntry(lastMs, lastTag, lastStamp);
+          }
+          lastRecordedStamp = lastStamp;
+        }
+      } catch (e) {}
+    }
+
+    loadState();
+    setInterval(pollService, 300);
+  </script>
+</body>
+</html>
