@@ -179,15 +179,20 @@ jobs:
                           i.putExtra("currentTag", currentTag);
                           startCronoService(i);
                       }
-                      @JavascriptInterface
+                       @JavascriptInterface
                       public String getState() {
-                          return (CronometruService.isArmed ? "1" : "0") + "|" +
-                                 (CronometruService.isTimerRunning ? "1" : "0") + "|" +
-                                 CronometruService.getCurrentElapsedMs() + "|" +
-                                 CronometruService.lastCompletedMs + "|" +
-                                 CronometruService.lastCompletedTag + "|" +
-                                 CronometruService.lastCompletedStamp;
+                          android.content.SharedPreferences sp = getSharedPreferences("crono_prefs", MODE_MULTI_PROCESS);
+                          boolean armed = sp.getBoolean("isArmed", false);
+                          boolean running = sp.getBoolean("isTimerRunning", false);
+                          long startMs = sp.getLong("startTimeMs", 0L);
+                          long pausedMs = sp.getLong("elapsedPausedMs", 0L);
+                          long elMs = running ? (pausedMs + Math.max(0L, System.currentTimeMillis() - startMs)) : pausedMs;
+                          long lastMs = sp.getLong("lastCompletedMs", 0L);
+                          String lastTag = sp.getString("lastCompletedTag", "");
+                          long lastStamp = sp.getLong("lastCompletedStamp", 0L);
+                          return (armed ? "1" : "0") + "|" + (running ? "1" : "0") + "|" + elMs + "|" + lastMs + "|" + lastTag + "|" + lastStamp;
                       }
+
                   }, "AndroidCrono");
 
                   setContentView(webView);
@@ -196,7 +201,8 @@ jobs:
 
               @Override
               public boolean onKeyDown(int keyCode, KeyEvent event) {
-                  if (CronometruService.isArmed && keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
+                                    if (getSharedPreferences("crono_prefs", MODE_MULTI_PROCESS).getBoolean("isArmed", false) && keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
+
                       Intent i = new Intent(this, CronometruService.class);
                       i.setAction(CronometruService.ACT_TOGGLE_TIMER);
                       startCronoService(i);
