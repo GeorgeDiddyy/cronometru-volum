@@ -170,7 +170,9 @@ public class CronometruService extends Service {
             silentTrack = new AudioTrack(
                 new AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .setContentType(AudioFormat.CONTENT_TYPE_MUSIC)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                
+
                     .build(),
                 new AudioFormat.Builder()
                     .setSampleRate(8000)
