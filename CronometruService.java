@@ -11,6 +11,8 @@ import android.content.SharedPreferences;
 import android.media.AudioAttributes;
 import android.media.AudioFormat;
 import android.media.AudioTrack;
+import android.media.VolumeProvider;
+
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
 import android.os.Build;
@@ -143,8 +145,18 @@ public class CronometruService extends Service {
                 return super.onMediaButtonEvent(mediaButtonIntent);
             }
         });
+        VolumeProvider vp = new VolumeProvider(VolumeProvider.VOLUME_CONTROL_RELATIVE, 100, 50) {
+            @Override
+            public void onAdjustVolume(int direction) {
+                if (isArmed && direction < 0) {
+                    toggleTimer();
+                }
+            }
+        };
+        mediaSession.setPlaybackToRemote(vp);
         updateMediaState();
     }
+
 
     private void updateMediaState() {
         if (mediaSession == null) return;
