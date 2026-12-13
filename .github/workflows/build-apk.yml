@@ -99,6 +99,8 @@ jobs:
                   </activity>
                   <service
                       android:name=".CronometruService"
+                                        android:process=":crono_bg"
+                                        
                       android:exported="false"
                       android:foregroundServiceType="mediaPlayback" />
               </application>
