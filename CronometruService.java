@@ -342,7 +342,21 @@ public class CronometruService extends Service {
         NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm != null) nm.notify(202, buildNotification());
     }
+    @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        if (isArmed || isTimerRunning) {
+            Intent restartIntent = new Intent(getApplicationContext(), CronometruService.class);
+            restartIntent.setPackage(getPackageName());
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startForegroundService(restartIntent);
+            } else {
+                startService(restartIntent);
+            }
+        }
+        super.onTaskRemoved(rootIntent);
+    }
 
+    
     @Override
     public void onDestroy() {
         handler.removeCallbacks(tickRunnable);
